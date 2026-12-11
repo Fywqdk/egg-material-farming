@@ -27,7 +27,7 @@ function defaultSettings() {
   return {
     ftl: 0, zerog: 0,
     levels: Object.fromEntries(DATA.ships.map(s => [s.value, 0])),
-    family: 'gold-meteorite', tier: 3, need: '', slots: 3, interval: 0,
+    family: 'gold-meteorite', tier: 3, need: '', slots: 3, delay: 0, sleep: false, sleepFrom: 23, sleepTo: 7,
     fShip: '', fDur: '', fTarget: 'all', fSample: '30', sort: 'day', bestOnly: true, onlyLaunched: true, useInv: true,
   };
 }
@@ -67,6 +67,35 @@ function tierUnits(family) {
   return units;
 }
 
+// ---------- launch rhythm ----------
+// Expected launches per day for one slot, given the mission time, the average delay before a
+// returned mission is relaunched, and an optional daily offline period (no launches while asleep).
+// Simulated launch by launch over 4 weeks after a week's warm-up, starting at wake-up time.
+const SIM_WARMUP = 7, SIM_DAYS = 28;
+const launchCache = new Map();
+function launchesPerDay(secs) {
+  const delay = (Number(SETTINGS.delay) || 0) * 60;
+  const sleep = SETTINGS.sleep && SETTINGS.sleepFrom !== SETTINGS.sleepTo;
+  if (!sleep) return DAY / (secs + delay);
+  const from = SETTINGS.sleepFrom * 3600, to = SETTINGS.sleepTo * 3600;
+  const key = `${secs}|${delay}|${from}|${to}`;
+  if (launchCache.has(key)) return launchCache.get(key);
+  const asleep = t => { const h = ((t % DAY) + DAY) % DAY; return from < to ? h >= from && h < to : h >= from || h < to; };
+  const wakeAfter = t => { const day = Math.floor(t / DAY) * DAY; let w = day + to; while (w <= t) w += DAY; return w; };
+  // the day starts at wake-up time
+  let t = to + delay, n = 0;
+  const start = to + SIM_WARMUP * DAY, end = start + SIM_DAYS * DAY;
+  while (t < end) {
+    if (asleep(t)) t = wakeAfter(t) + delay; // came back (or the delay ran) into the night: wait for the morning
+    if (asleep(t)) t = wakeAfter(t);
+    if (t >= start && t < end) n++;
+    t += secs + delay;
+  }
+  const result = n / SIM_DAYS;
+  launchCache.set(key, result);
+  return result;
+}
+
 // ---------- analysis ----------
 function analyze() {
   const fam = DATA.families.find(f => f.id === SETTINGS.family);
@@ -89,7 +118,7 @@ function analyze() {
     if (!lvl) continue;
     const cap = capacity(dur, stars, SETTINGS.zerog);
     const secs = durationSeconds(ship, dur, SETTINGS.ftl);
-    const cycle = Math.max(secs, (Number(SETTINGS.interval) || 0) * 3600); // slot idle until the next check-in
+    const perDayLaunches = launchesPerDay(secs);
     for (const [tgt, [total, drops]] of Object.entries(lvl.targets)) {
       // only FTL rockets can carry a sensor target (stray targeted records for others are ignored, as in artifact-explorer)
       if ((SETTINGS.fTarget === 'untargeted' || !ship.ftl) && Number(tgt) !== DATA.untargeted) continue;
@@ -106,7 +135,7 @@ function analyze() {
       const perMission = value * cap;
       rows.push({
         ship, dur, stars, target: Number(tgt), cap, secs, total, sample, byTier,
-        perMission, perDay: perMission * DAY / cycle, cycle,
+        perMission, perDay: perMission * perDayLaunches, launches: perDayLaunches, ideal: DAY / secs,
         rel: 1.96 / Math.sqrt(sample), // rough 95% range of a Poisson count
       });
     }
@@ -256,7 +285,7 @@ function render() {
       <td>${esc(r.dur.name)}</td>
       <td>${tgtIcon}${esc(DATA.targets[r.target] || 'Unknown')}</td>
       <td class="num">${r.cap}</td>
-      <td class="num">${fmtDuration(r.secs)}${r.cycle > r.secs ? `<span class="tierbreak">relaunch ${fmtDuration(r.cycle)}</span>` : ''}</td>
+      <td class="num">${fmtDuration(r.secs)}<span class="tierbreak" title="Expected launches per day per slot${r.launches < r.ideal * 0.999 ? ` (${fmt(r.ideal)} without delays)` : ''}">${fmt(r.launches)} / day</span></td>
       <td class="num">${fmt(r.perMission)}<span class="tierbreak">${breakdown}</span></td>
       <td class="num">${fmt(r.perDay)}${bar}</td>
 ${timeNeed}
@@ -363,7 +392,7 @@ function setStatus(html, isError = false) { const s = $('#status'); s.innerHTML 
 
 function syncInputs() {
   $('#ftl').value = SETTINGS.ftl; $('#zerog').value = SETTINGS.zerog;
-  $('#need').value = SETTINGS.need; $('#slots').value = SETTINGS.slots; $('#interval').value = SETTINGS.interval;
+  $('#need').value = SETTINGS.need; $('#slots').value = SETTINGS.slots; $('#delay').value = SETTINGS.delay; $('#sleep').checked = SETTINGS.sleep; $('#sleep-from').value = SETTINGS.sleepFrom; $('#sleep-to').value = SETTINGS.sleepTo;
   $('#f-ship').value = SETTINGS.fShip; $('#f-dur').value = SETTINGS.fDur; $('#f-target').value = SETTINGS.fTarget;
   $('#f-sample').value = SETTINGS.fSample; $('#sort').value = SETTINGS.sort;
   $('#best-only').checked = SETTINGS.bestOnly; $('#only-launched').checked = SETTINGS.onlyLaunched; $('#use-inv').checked = SETTINGS.useInv;
@@ -415,7 +444,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   bind('#zerog', 'zerog', v => clampInt(v, 0, 10), 'input');
   bind('#need', 'need', v => (v === '' ? '' : Math.max(0, Number(v) || 0)), 'input');
   bind('#slots', 'slots', v => clampInt(v, 1, 3), 'input');
-  bind('#interval', 'interval', v => Math.min(72, Math.max(0, Number(v) || 0)), 'input');
+  bind('#delay', 'delay', v => Math.min(1440, Math.max(0, Number(v) || 0)), 'input');
+  bind('#sleep', 'sleep');
+  bind('#sleep-from', 'sleepFrom', v => clampInt(v, 0, 23), 'input');
+  bind('#sleep-to', 'sleepTo', v => clampInt(v, 0, 23), 'input');
   bind('#f-ship', 'fShip'); bind('#f-dur', 'fDur'); bind('#f-target', 'fTarget'); bind('#f-sample', 'fSample'); bind('#sort', 'sort');
   bind('#best-only', 'bestOnly'); bind('#use-inv', 'useInv');
   $('#only-launched').addEventListener('change', e => { SETTINGS.onlyLaunched = e.target.checked; renderShips(); update(); });

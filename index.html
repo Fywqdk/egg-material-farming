@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Material Farming</title>
 <script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.6/dist/protobuf.min.js" integrity="sha384-N6/IbrGcVGxeDavKs7t3aMNadp5sUPWtGF2BMZf9/554yatfJRVfjlwmJER0Vmww" crossorigin="anonymous"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --fg:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0; --accent:#c2410c;
           --ok:#15803d; --warn:#b45309; --err:#b91c1c; --bar:#2a78d6; --bar2:#9bc0ef; --bar3:#d4e4f8; --hl:#fff4e8; }
@@ -13,6 +13,7 @@
           --accent:#fb923c; --ok:#4ade80; --warn:#fbbf24; --err:#f87171; --bar:#3987e5; --bar2:#2a5d9c; --bar3:#22364f; --hl:#2a2118; } }
   * { box-sizing: border-box; }
   [hidden] { display:none !important; }
+  #sleep-from, #sleep-to, #slots { width:56px; }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
   main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
   h1 { font-size:24px; margin:0 0 4px; }
@@ -100,7 +101,10 @@
         <label>Need <input type="number" id="need" min="0" step="1" placeholder="–"></label>
         <label id="use-inv-wrap" hidden><input type="checkbox" id="use-inv" checked> subtract what I have</label>
         <label>Mission slots <input type="number" id="slots" min="1" max="3" step="1" value="3"></label>
-        <label title="How often you can check in and relaunch. Missions shorter than this count as this long. 0 = always relaunched right away.">Relaunch every <input type="number" id="interval" min="0" max="72" step="0.5" value="0"> h</label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label title="On average, how long a returned mission waits before you send a new one while you are awake">Avg. delay before relaunch <input type="number" id="delay" min="0" max="1440" step="5" value="0"> min</label>
+        <label title="No launches in this period: a mission that returns while you sleep waits until you wake up"><input type="checkbox" id="sleep"> offline from <input type="number" id="sleep-from" min="0" max="23" step="1" value="23"> to <input type="number" id="sleep-to" min="0" max="23" step="1" value="7"> o'clock</label>
       </div>
       <div id="have" class="have"></div>
     </section>
@@ -140,7 +144,8 @@
       Higher tiers than the chosen one count as what they are worth in that tier. Only the material's own family is counted; some top-tier stones also need another stone, shown above.</p>
       <p><b>Per launch</b> = capacity × expected value per drop. Capacity = (base + bump per star × stars) × (1 + 5% × Zero-G levels), rounded down.
       <b>Per day</b> = per launch × 24 h ÷ mission time (FTL rockets are 1% faster per FTL Drive Upgrades level), for one mission slot.
-      If you set how often you relaunch, a mission shorter than that counts as that long, since the slot sits idle until you come back.</p>
+      The slot is idle between a mission returning and the next launch: the average delay you set while you are online, and – if you set an offline period – until you wake up (plus the delay)
+      when a mission returns while you sleep. This is simulated launch by launch over four weeks, starting when you wake up, and gives the expected launches per day.</p>
       <p><b>Sample</b> is the number of this material's drops seen in the data for that rocket, star level and target – fewer drops means a less certain estimate (the ± is a rough 95% range).
       Drop rates come from user contributions to the Egg, Inc. drop data collection used by Wasmegg-Carpet's Artifact Explorer.</p>
     </div>

@@ -13,8 +13,10 @@ default), so e.g. a Tiny gold meteorite counts as 1/99 of a Solid gold meteorite
 - **Results:** expected amount per launch and per day (per mission slot) for every rocket and
   duration at your star level, with the best target for each, the split per tier, the sample
   size behind each estimate, and – if you enter how many you need – the expected time and
-  number of launches. "Relaunch every … h" stops short missions from looking better than they
-  are when you can't relaunch the moment they return.
+  number of launches.
+- **Your launch rhythm:** an average delay before a returned mission is relaunched, and an
+  optional offline period (e.g. 23–07) where nothing is launched. Short missions lose the most
+  from both, so the ranking reflects how you actually play rather than relaunching instantly.
 
 ## Run locally
 
@@ -59,8 +61,11 @@ python3 tools/build_data.py
   tier is worth in the chosen tier. Only the material's own crafting chain is used; where a
   recipe also needs another stone (e.g. Radiant prophecy stone needs Radiant soul stones),
   the app says so. Tiers above the chosen one count as what they are worth in it.
-- Per launch = capacity × value per drop; per day = per launch × 24 h ÷ max(mission time,
-  relaunch interval), for one slot.
+- Per launch = capacity × value per drop; per day = per launch × launches per day, for one slot.
+- Launches per day = 24 h ÷ (mission time + average delay). With an offline period it is
+  simulated launch by launch over four weeks (after a week's warm-up), starting at wake-up:
+  a mission that returns – or whose delay runs – into the offline period waits until wake-up
+  plus the delay. E.g. 3 h missions offline 23–07 give 6 launches a day (7, 10, 13, 16, 19, 22).
 - Sample = the number of drops of the material in the data for that rocket, star level and
   target; the ± is a rough 95% range (1.96/√n). Results under the minimum sample are hidden.
 - Only FTL rockets can carry a target; for the others only untargeted data is used.
