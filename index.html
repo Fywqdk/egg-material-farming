@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material Farming</title>
+<script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.6/dist/protobuf.min.js" integrity="sha384-N6/IbrGcVGxeDavKs7t3aMNadp5sUPWtGF2BMZf9/554yatfJRVfjlwmJER0Vmww" crossorigin="anonymous"></script>
+<script src="app.js?v=1"></script>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --fg:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0; --accent:#c2410c;
+          --ok:#15803d; --warn:#b45309; --err:#b91c1c; --bar:#2a78d6; --bar2:#9bc0ef; --bar3:#d4e4f8; --hl:#fff4e8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --card:#1d1d20; --fg:#ececee; --muted:#9a9aa2; --line:#2e2e33;
+          --accent:#fb923c; --ok:#4ade80; --warn:#fbbf24; --err:#f87171; --bar:#3987e5; --bar2:#2a5d9c; --bar3:#22364f; --hl:#2a2118; } }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  form, .row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+  input[type=text] { flex:1 1 260px; padding:10px 12px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+  input[type=number] { width:84px; padding:6px 8px; font:inherit; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font-variant-numeric:tabular-nums; }
+  button { padding:10px 18px; font:inherit; font-weight:600; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.small { padding:4px 10px; font-size:13px; font-weight:500; background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.6; cursor:wait; }
+  select { padding:6px 8px; font:inherit; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
+  label { color:var(--muted); font-size:14px; display:inline-flex; gap:6px; align-items:center; }
+  #status { margin:12px 0; color:var(--muted); min-height:1.4em; }
+  #status.error { color:var(--err); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; }
+  @media (max-width:860px) { .grid2 { grid-template-columns:1fr; } }
+  .grid2 > .card { margin:0; }
+  .ships { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px,1fr)); gap:6px 12px; margin-top:10px; }
+  .ship { display:flex; align-items:center; gap:6px; font-size:13.5px; }
+  .ship img { width:26px; height:26px; }
+  .ship .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ship.off { opacity:.45; }
+  .ship select { padding:2px 4px; font-size:13px; }
+  .muted { color:var(--muted); }
+  .small-text { font-size:13px; }
+  .mats { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+  .mat { display:inline-flex; align-items:center; gap:4px; padding:4px 8px 4px 4px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--fg); font-weight:500; font-size:13px; cursor:pointer; }
+  .mat img { width:28px; height:28px; }
+  .mat.sel { border-color:var(--accent); background:var(--hl); }
+  .tiers { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .tiers button { border-radius:0; background:transparent; color:var(--fg); font-weight:500; padding:6px 12px; display:inline-flex; gap:4px; align-items:center; }
+  .tiers button img { width:22px; height:22px; }
+  .tiers button.sel { background:var(--accent); color:#fff; }
+  .recipe { margin-top:10px; font-size:13.5px; color:var(--muted); }
+  .have { margin-top:8px; font-size:13.5px; }
+  .summary { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:8px; margin:12px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat b { display:block; font-size:19px; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; }
+  th, td { padding:6px 7px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:12.5px; color:var(--muted); font-weight:600; position:sticky; top:0; background:var(--card); }
+  th.sortable { cursor:pointer; } th.sorted { color:var(--fg); }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  tr.best td { background:var(--hl); }
+  td img { width:24px; height:24px; vertical-align:middle; margin-right:4px; }
+  .stars { display:block; color:var(--warn); letter-spacing:-1px; font-size:11px; line-height:1; margin-left:28px; }
+  .bar { display:inline-flex; height:8px; width:90px; background:var(--line); border-radius:4px; overflow:hidden; vertical-align:middle; margin-left:6px; }
+  .bar i { display:block; height:100%; }
+  .bar i.t-hi { background:var(--bar); } .bar i.t-mid { background:var(--bar2); } .bar i.t-lo { background:var(--bar3); }
+  .low { color:var(--warn); font-size:12px; }
+  .tierbreak { display:block; font-size:12px; color:var(--muted); }
+  .empty { padding:24px; text-align:center; color:var(--muted); }
+  footer { margin-top:28px; font-size:12.5px; color:var(--muted); }
+  footer a, .card a { color:inherit; }
+  details summary { cursor:pointer; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Material Farming</h1>
+  <p class="lead">Pick an ingredient or stone you need and see which rocket, duration and target farms it fastest – with every tier it drops in counted as the tier you choose.</p>
+
+  <form id="form">
+    <input type="text" id="eid" placeholder="Egg, Inc. ID (EI1234567890123456) – optional" autocomplete="off" spellcheck="false">
+    <button id="go" type="submit">Load from player</button>
+  </form>
+  <p id="demo-note" class="muted small-text" hidden>Loading settings from a player ID needs the local server (see the README). Set your ship levels and epic research by hand below.</p>
+  <div id="status"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Material</h2>
+      <div id="mats"></div>
+      <div class="row">
+        <label>Count everything as</label>
+        <span id="tiers" class="tiers"></span>
+      </div>
+      <div id="recipe" class="recipe"></div>
+      <div class="row" style="margin-top:12px">
+        <label>Need <input type="number" id="need" min="0" step="1" placeholder="–"></label>
+        <label id="use-inv-wrap" hidden><input type="checkbox" id="use-inv" checked> subtract what I have</label>
+        <label>Mission slots <input type="number" id="slots" min="1" max="3" step="1" value="3"></label>
+        <label title="How often you can check in and relaunch. Missions shorter than this count as this long. 0 = always relaunched right away.">Relaunch every <input type="number" id="interval" min="0" max="72" step="0.5" value="0"> h</label>
+      </div>
+      <div id="have" class="have"></div>
+    </section>
+
+    <section class="card">
+      <h2>Rockets &amp; epic research</h2>
+      <div class="row">
+        <label title="Epic research: −1% FTL mission time per level">FTL Drive Upgrades <input type="number" id="ftl" min="0" max="60" step="1" value="0"> / 60</label>
+        <label title="Epic research: +5% mission capacity per level">Zero-G Quantum Containment <input type="number" id="zerog" min="0" max="10" step="1" value="0"> / 10</label>
+      </div>
+      <div class="ships" id="ships"></div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="small" id="max-all">Max everything</button>
+        <label id="only-launched-wrap" hidden><input type="checkbox" id="only-launched" checked> only ships I've launched</label>
+      </div>
+    </section>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <label>Ships <select id="f-ship"><option value="">all</option></select></label>
+    <label>Duration <select id="f-dur"><option value="">all</option><option value="0">Short</option><option value="1">Standard</option><option value="2">Extended</option></select></label>
+    <label>Targets <select id="f-target"><option value="all">all</option><option value="untargeted">untargeted only</option></select></label>
+    <label title="Hide results based on few observations">Min. sample <select id="f-sample">
+      <option value="0">any</option><option value="10">10 drops</option><option value="30" selected>30 drops</option><option value="100">100 drops</option></select></label>
+    <label>Rank by <select id="sort"><option value="day">per day (per slot)</option><option value="mission">per launch</option></select></label>
+    <label><input type="checkbox" id="best-only" checked> best target per rocket</label>
+  </div>
+
+  <div id="summary" class="summary"></div>
+  <div id="results" class="tablewrap"><div class="empty">Pick a material above.</div></div>
+
+  <details style="margin-top:16px">
+    <summary>How it is calculated</summary>
+    <div class="card small-text">
+      <p>For every rocket and duration, the drop data at your ship's star level gives, per target, how many of all drops were each tier of the material.
+      Each tier is converted to the chosen tier with the in-game crafting recipe (e.g. 1 Solid gold meteorite = 11 Enriched = 99 Tiny).
+      Higher tiers than the chosen one count as what they are worth in that tier. Only the material's own family is counted; some top-tier stones also need another stone, shown above.</p>
+      <p><b>Per launch</b> = capacity × expected value per drop. Capacity = (base + bump per star × stars) × (1 + 5% × Zero-G levels), rounded down.
+      <b>Per day</b> = per launch × 24 h ÷ mission time (FTL rockets are 1% faster per FTL Drive Upgrades level), for one mission slot.
+      If you set how often you relaunch, a mission shorter than that counts as that long, since the slot sits idle until you come back.</p>
+      <p><b>Sample</b> is the number of this material's drops seen in the data for that rocket, star level and target – fewer drops means a less certain estimate (the ± is a rough 95% range).
+      Drop rates come from user contributions to the Egg, Inc. drop data collection used by Wasmegg-Carpet's Artifact Explorer.</p>
+    </div>
+  </details>
+
+  <footer>
+    Drop data from <a href="https://wasmegg-carpet.netlify.app/artifact-explorer/">Wasmegg-Carpet's Artifact Explorer</a>
+    (<a href="https://github.com/wasmegg-carpet/egg">wasmegg-carpet/egg</a>, MIT), data built <span id="generated">–</span>.
+    Not affiliated with Auxbrain.
+  </footer>
+</main>
+</body>
+</html>
