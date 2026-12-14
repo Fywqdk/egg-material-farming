@@ -72,8 +72,8 @@ Behind a reverse proxy (Pangolin/Newt, Traefik, nginx) that terminates HTTPS:
 
 - `wasmegg/artifact-explorer/data/loot.json` – drop counts per rocket, duration, star level
   and target (the Artifact Explorer's data, ~85 MB),
-- `lib/artifacts/data.json` – tiers and crafting recipes,
-- `lib/eiafx-config.json` – mission durations, capacities and star requirements.
+- `wasmegg/_common/eiafx/eiafx-data.json` – tiers and crafting recipes,
+- `wasmegg/_common/eiafx/eiafx-config.json` – mission durations, capacities and star requirements.
 
 It keeps only the ingredient and stone drops (under 1 MB). A GitHub Action rebuilds it
 every day after Wasmegg-Carpet updates its loot data. To rebuild by hand:

@@ -5,8 +5,8 @@ Reads three files from wasmegg-carpet/egg (fetched from GitHub by default, or
 local paths given with --loot / --artifacts / --eiafx):
 
   wasmegg/artifact-explorer/data/loot.json   drop counts per mission, ship level and target
-  lib/artifacts/data.json                    artifact families, tiers and recipes
-  lib/eiafx-config.json                      mission durations, capacities and ship levels
+  wasmegg/_common/eiafx/eiafx-data.json      artifact families, tiers and recipes
+  wasmegg/_common/eiafx/eiafx-config.json    mission durations, capacities and ship levels
 
 and keeps only what this app needs: the drops of ingredients and stones (all
 tiers), the total number of drops per mission/level/target, and the mission
@@ -24,8 +24,8 @@ from pathlib import Path
 RAW = "https://raw.githubusercontent.com/wasmegg-carpet/egg/main/"
 SOURCES = {
     "loot": RAW + "wasmegg/artifact-explorer/data/loot.json",
-    "artifacts": RAW + "lib/artifacts/data.json",
-    "eiafx": RAW + "lib/eiafx-config.json",
+    "artifacts": RAW + "wasmegg/_common/eiafx/eiafx-data.json",
+    "eiafx": RAW + "wasmegg/_common/eiafx/eiafx-config.json",
 }
 OUT = Path(__file__).resolve().parent.parent / "data" / "materials.json"
 
