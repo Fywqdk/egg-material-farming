@@ -1,3 +1,5 @@
+https://ei-tools.bjerkvig-jolnas.dk/materials/
+
 # Material Farming (Egg, Inc.)
 
 Pick an ingredient or stone you are missing and see which rocket, duration and
