@@ -1,4 +1,4 @@
-https://ei-tools.bjerkvig-jolnas.dk/materials/
+Moved to sub-site under https://ei-tools.bjerkvig-jolnas.dk/materials/
 
 # Material Farming (Egg, Inc.)
 
